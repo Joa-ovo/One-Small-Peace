@@ -1,0 +1,18 @@
+ONE SMALL PEACE｜静态 HTML 版本
+
+电脑直接体验：
+1. 解压 ZIP。
+2. 不要单独移动 index.html；它需要与 story-*.css、story-*.js 和 media 文件夹放在一起。
+3. 双击 index.html，用 Chrome、Edge 或 Safari 打开。
+
+手机体验：
+1. 推荐把解压后的整个文件夹上传到静态网站空间，再把网址发到手机。
+2. iPhone、华为、小米会通过同一个 index.html 自动启用手机布局。
+3. 手机浏览器禁止网页自动播放有声媒体，因此首次进入时需要点击“坐到桌边”。
+
+分享注意：
+- 微信不能把 HTML 文件直接当成网页运行；在微信中分享时，应分享托管后的网址。
+- 如果只是传文件，请发送整个 ZIP，对方解压后打开 index.html。
+- 不要只发送 index.html，否则图片、视频和音乐不会出现。
+
+入口文件：index.html

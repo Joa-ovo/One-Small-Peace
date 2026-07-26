@@ -1,0 +1,1987 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+  <meta name="theme-color" content="#0a0b0d">
+  <title>One Small Peace｜还没寄出的明信片</title>
+  <style>
+    :root {
+      --bg: #0a0b0d;
+      --ink: #ece8e1;
+      --muted: #8b939c;
+      --sea: #3d7ad6;
+      --warn: #d44538;
+      --ok: #6a9a72;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; }
+    body {
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      overflow-x: hidden;
+    }
+    button, textarea { font: inherit; }
+    button { cursor: pointer; }
+
+    .hud {
+      position: sticky; top: 0; z-index: 80;
+      height: 42px; display: flex; align-items: center; justify-content: space-between;
+      padding: 0 14px; background: #0a0b0dee; border-bottom: 1px solid #ffffff10;
+      font: 10px/1 ui-monospace, monospace; letter-spacing: .12em; color: var(--muted);
+    }
+    .hud b { color: var(--ink); font-weight: 600; }
+
+    #game { min-height: calc(100vh - 42px); }
+    .scene { min-height: calc(100vh - 42px); animation: in .35s ease both; }
+    .scene.pad { padding: clamp(16px, 3vw, 36px); }
+    @keyframes in { from { opacity: 0; } to { opacity: 1; } }
+
+    .btn {
+      border: 1px solid #ffffff28; background: #ffffff10; color: var(--ink);
+      min-height: 44px; padding: 0 16px; display: inline-flex; align-items: center; gap: 8px;
+    }
+    .btn.main { background: #ece8e1; color: #101214; border-color: #ece8e1; font-weight: 600; }
+    .btn:disabled { opacity: .4; }
+    .btn.pulse { animation: pulse 2s ease infinite; }
+    @keyframes pulse {
+      0%, 100% { box-shadow: 0 0 0 0 #ece8e144; }
+      50% { box-shadow: 0 0 0 10px #ece8e100; }
+    }
+    .link { border: 0; background: transparent; color: var(--muted); text-decoration: underline; font-size: 12px; }
+
+    /* ===== CAMERA RIG ===== */
+    .cam-stage {
+      min-height: calc(100vh - 42px);
+      display: grid; place-items: center;
+      background:
+        radial-gradient(ellipse at 50% 40%, #1a1e24, #0a0b0d 70%);
+      padding: 20px 12px 28px;
+      position: relative;
+    }
+    .cam-body {
+      width: min(920px, 96vw);
+      background: linear-gradient(160deg, #2a2e34, #16191e 55%, #101318);
+      border-radius: 18px;
+      padding: 18px 18px 16px;
+      box-shadow:
+        0 30px 80px #000c,
+        inset 0 1px 0 #ffffff18,
+        inset 0 -2px 0 #0008;
+      position: relative;
+    }
+    .cam-top {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 12px; color: #9aa3ab; font: 11px/1 ui-monospace, monospace;
+    }
+    .cam-top .brand-cam { letter-spacing: .2em; color: #c5ccd3; }
+    .cam-top .rec { color: var(--warn); display: inline-flex; align-items: center; gap: 6px; }
+    .cam-top .rec i {
+      width: 8px; height: 8px; border-radius: 50%; background: var(--warn);
+      animation: blink 1s infinite;
+    }
+    @keyframes blink { 50% { opacity: .25; } }
+
+    .viewfinder {
+      position: relative;
+      aspect-ratio: 16 / 10;
+      background: #050607;
+      border: 2px solid #0c0e10;
+      border-radius: 4px;
+      overflow: hidden;
+      box-shadow: inset 0 0 0 1px #ffffff10, 0 0 0 3px #3a4048;
+    }
+    .viewfinder .feed {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      object-fit: cover; display: block;
+      filter: contrast(1.08) saturate(.9);
+    }
+    .viewfinder .ph {
+      position: absolute; inset: 0;
+      display: grid; place-content: center; text-align: center; gap: 8px;
+      background:
+        linear-gradient(135deg, #1c222a 0%, #12161b 50%, #1a1512 100%);
+      color: #7d868f; font: 12px/1.5 ui-monospace, monospace;
+      letter-spacing: .06em;
+    }
+    .viewfinder .ph strong {
+      display: block; color: #c5ccd3; font-size: 13px; margin-bottom: 4px; letter-spacing: .14em;
+    }
+    .viewfinder .ph code {
+      display: inline-block; margin-top: 8px; padding: 4px 8px;
+      border: 1px dashed #ffffff28; color: #aeb6be; font-size: 11px;
+    }
+    .vf-frame {
+      position: absolute; inset: 10px; pointer-events: none; z-index: 4;
+      border: 1px solid #ffffff25;
+    }
+    .vf-frame::before, .vf-frame::after {
+      content: ""; position: absolute; width: 22px; height: 22px; border: 2px solid #fff;
+    }
+    .vf-frame::before { top: -1px; left: -1px; border-right: 0; border-bottom: 0; }
+    .vf-frame::after { right: -1px; bottom: -1px; border-left: 0; border-top: 0; }
+    .vf-corners {
+      position: absolute; inset: 10px; pointer-events: none; z-index: 4;
+    }
+    .vf-corners i {
+      position: absolute; width: 22px; height: 22px; border: 2px solid #fff;
+    }
+    .vf-corners i:nth-child(1) { top: 0; right: 0; border-left: 0; border-bottom: 0; }
+    .vf-corners i:nth-child(2) { bottom: 0; left: 0; border-right: 0; border-top: 0; }
+
+    .crosshair {
+      position: absolute; left: 50%; top: 50%; z-index: 5; pointer-events: none;
+      width: 54px; height: 54px; transform: translate(-50%, -50%);
+      border: 1px solid #ffffff55; border-radius: 50%;
+    }
+    .crosshair::before, .crosshair::after {
+      content: ""; position: absolute; background: #ffffff88;
+    }
+    .crosshair::before { left: 50%; top: 8px; bottom: 8px; width: 1px; transform: translateX(-50%); }
+    .crosshair::after { top: 50%; left: 8px; right: 8px; height: 1px; transform: translateY(-50%); }
+
+    .vf-meta {
+      position: absolute; z-index: 6; left: 14px; right: 14px; bottom: 12px;
+      display: flex; justify-content: space-between; align-items: end;
+      font: 10px/1.3 ui-monospace, monospace; color: #e8eef4; text-shadow: 0 1px 4px #000;
+      pointer-events: none;
+    }
+    .shutter-flash {
+      position: absolute; inset: 0; z-index: 20; background: #fff; opacity: 0; pointer-events: none;
+    }
+    .shutter-flash.on { animation: shut 0.35s ease; }
+    @keyframes shut {
+      0% { opacity: 0; } 15% { opacity: .85; } 100% { opacity: 0; }
+    }
+    .snap-result {
+      position: absolute; inset: 0; z-index: 25; display: none;
+      place-items: center; background: #000c;
+      animation: none;
+    }
+    .snap-result.on { display: grid; animation: snapIn .45s ease both; }
+    @keyframes snapIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    .snap-card {
+      width: min(58%, 360px); background: #efe8dc; padding: 10px 10px 28px;
+      box-shadow: 0 24px 50px #000a; transform: rotate(-2deg) scale(.92);
+      animation: polaroid .55s cubic-bezier(.22,1,.36,1) .05s both;
+    }
+    @keyframes polaroid {
+      from { transform: rotate(-8deg) scale(1.2) translateY(20px); opacity: 0; }
+      to { transform: rotate(-2deg) scale(1) translateY(0); opacity: 1; }
+    }
+    .snap-card img,
+    .snap-card canvas {
+      width: 100%; aspect-ratio: 4/3; object-fit: cover; display: block; background: #111;
+    }
+    .print canvas {
+      width: 100%; height: 100%; object-fit: cover; display: block;
+    }
+    .thumb canvas {
+      width: 100%; height: 100%; object-fit: cover; display: block;
+    }
+    .snap-card span {
+      display: block; margin-top: 8px; text-align: center;
+      font: 11px/1 ui-monospace, monospace; color: #5a5248; letter-spacing: .12em;
+    }
+
+    .cam-controls {
+      margin-top: 14px; display: grid; grid-template-columns: 1fr auto 1fr;
+      align-items: center; gap: 12px;
+    }
+    .film-strip {
+      display: flex; gap: 6px; min-height: 48px; align-items: center;
+    }
+    .thumb {
+      width: 56px; height: 40px; border: 1px solid #ffffff22; background: #0c0e10;
+      overflow: hidden; position: relative; opacity: .35;
+    }
+    .thumb.got { opacity: 1; box-shadow: 0 0 0 1px #ffffff40; }
+    .thumb img, .thumb video { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .thumb .ph-mini {
+      position: absolute; inset: 0; display: grid; place-items: center;
+      font: 8px/1 ui-monospace, monospace; color: #6b737b; text-align: center; padding: 2px;
+    }
+    .shutter {
+      width: 64px; height: 64px; border-radius: 50%;
+      border: 3px solid #c5ccd3; background: radial-gradient(circle at 40% 35%, #fff, #b8bec5 55%, #7a828a);
+      box-shadow: 0 8px 20px #0008, inset 0 2px 0 #fff8;
+      position: relative;
+    }
+    .shutter::after {
+      content: ""; position: absolute; inset: 8px; border-radius: 50%;
+      border: 2px solid #3a4048; background: #e8e4dc;
+    }
+    .shutter:active { transform: scale(.94); }
+    .shutter:disabled { opacity: .45; }
+    .cam-hint {
+      text-align: right; color: #8b939c; font-size: 11px; line-height: 1.4;
+    }
+
+    /* pickup camera intro */
+    .pickup {
+      min-height: calc(100vh - 42px);
+      display: grid; place-items: center;
+      background: #070809;
+      position: relative; overflow: hidden;
+    }
+    .pickup-bg {
+      position: absolute; inset: 0;
+      background:
+        radial-gradient(ellipse at 50% 70%, #1a1512aa, transparent 55%),
+        linear-gradient(#0a0b0d, #121014);
+    }
+    .hand-cam {
+      position: relative; z-index: 2; width: min(420px, 86vw);
+      aspect-ratio: 5/4;
+      background: linear-gradient(145deg, #3a3f46, #1a1d22);
+      border-radius: 20px 20px 28px 28px;
+      box-shadow: 0 40px 80px #000a, inset 0 1px 0 #ffffff22;
+      display: grid; place-items: center;
+      animation: floatcam 3.5s ease-in-out infinite;
+      cursor: pointer;
+      border: 0; color: inherit;
+    }
+    @keyframes floatcam {
+      0%, 100% { transform: translateY(0) rotate(-2deg); }
+      50% { transform: translateY(-10px) rotate(1deg); }
+    }
+    .hand-cam .lens {
+      width: 46%; aspect-ratio: 1; border-radius: 50%;
+      background:
+        radial-gradient(circle at 35% 30%, #5a6570, #1a1e24 45%, #0a0c0e 70%);
+      box-shadow: inset 0 0 0 10px #2a3038, inset 0 0 0 14px #12151a, 0 10px 20px #0006;
+      position: relative;
+    }
+    .hand-cam .lens::after {
+      content: ""; position: absolute; inset: 28%; border-radius: 50%;
+      background: radial-gradient(circle at 40% 35%, #3d7ad655, #0a0c0e);
+      border: 1px solid #ffffff15;
+    }
+    .hand-cam .label {
+      position: absolute; bottom: 14%; left: 0; right: 0; text-align: center;
+      font: 12px/1.4 ui-monospace, monospace; letter-spacing: .18em; color: #c5ccd3;
+    }
+    .pickup-tip {
+      position: absolute; bottom: 8%; z-index: 3; text-align: center;
+      color: #8b939c; font-size: 12px; letter-spacing: .08em;
+    }
+
+    /* discovery: postcard in viewfinder zoom */
+    .discover {
+      min-height: calc(100vh - 42px);
+      display: grid; place-items: center; background: #050607; padding: 16px;
+    }
+    .discover .viewfinder { width: min(900px, 96vw); animation: zoomIn 1.8s ease both; }
+    @keyframes zoomIn {
+      from { transform: scale(1.15); filter: blur(3px); }
+      to { transform: scale(1); filter: none; }
+    }
+    .postcard-ground {
+      position: absolute; inset: 0;
+      display: grid; place-items: center;
+      background: linear-gradient(#2a2620, #151310);
+    }
+    .mini-pc {
+      width: min(46%, 280px); aspect-ratio: 1.45; background: #efe8dc; padding: 8px;
+      transform: rotate(-8deg); box-shadow: 0 20px 40px #0008;
+      animation: notice 1.2s ease .6s both;
+    }
+    @keyframes notice {
+      from { opacity: .3; transform: rotate(-8deg) scale(.92); }
+      to { opacity: 1; transform: rotate(-8deg) scale(1); }
+    }
+    .mini-pc .sea {
+      height: 78%; background: linear-gradient(#d8d2c4 0 46%, #ebe4d6 46%);
+      border: 1px solid #d2c9b8; position: relative; overflow: hidden;
+    }
+    .wave {
+      position: absolute; left: -8%; width: 116%; border: 3px solid #1e4a9c;
+      border-left-color: transparent; border-right-color: transparent; border-radius: 50%;
+    }
+    .w1 { height: 34%; bottom: 18%; } .w2 { height: 22%; bottom: 4%; border-width: 2px; }
+    .bird {
+      position: absolute; right: 32%; top: 22%; color: #1e4a9c;
+      font: 700 28px/1 Georgia, serif; transform: rotate(-10deg);
+    }
+    .bird.two { right: 20%; top: 14%; font-size: 20px; animation: fly .8s ease both; }
+    @keyframes fly { from { opacity: 0; transform: translate(24px, 12px) rotate(-10deg); } }
+    .discover-actions {
+      margin-top: 18px; display: flex; justify-content: center; gap: 10px;
+    }
+
+    /* 破屋整理 —— 进门 / 放相机 / 看照片 / 看明信片 */
+    .shelter {
+      min-height: calc(100vh - 42px);
+      display: grid;
+      grid-template-rows: 1fr auto;
+      background:
+        linear-gradient(#0009, #000b),
+        url("media/scenes/temporary-shelter.jpg") center/cover;
+      position: relative;
+      overflow: hidden;
+    }
+    .shelter::before {
+      content: "";
+      position: absolute; inset: 0; pointer-events: none; z-index: 1;
+      background:
+        radial-gradient(ellipse at 50% 35%, transparent 18%, #000b 82%),
+        repeating-linear-gradient(0deg, transparent 0 3px, #ffffff03 3px 4px);
+    }
+    .shelter-stage {
+      position: relative; z-index: 2;
+      display: grid; place-items: end center;
+      padding: 20px 16px 10px;
+      min-height: calc(100vh - 120px);
+    }
+    .shelter-enter {
+      position: absolute; inset: 0; z-index: 8;
+      display: grid; place-items: center;
+      background:
+        linear-gradient(#0a0908f2, #120e0cee),
+        url("media/scenes/temporary-shelter.jpg") center/cover;
+      cursor: pointer;
+      animation: shelterIn .7s ease both;
+    }
+    @keyframes shelterIn {
+      from { opacity: 0; filter: brightness(.4); }
+      to { opacity: 1; filter: brightness(1); }
+    }
+    .shelter-enter .enter-copy {
+      text-align: center; color: #ece8e1; padding: 24px;
+      background: #0006; border: 1px solid #ffffff14; max-width: 360px;
+    }
+    .shelter-enter h2 {
+      font: 500 clamp(28px, 5vw, 42px)/1.15 "Iowan Old Style", Georgia, "Songti SC", serif;
+      margin-bottom: 10px; letter-spacing: .04em;
+    }
+    .shelter-enter p { color: #a8a094; font-size: 14px; line-height: 1.55; margin-bottom: 18px; }
+    .shelter-enter .enter-cta {
+      font: 12px/1 ui-monospace, monospace; letter-spacing: .18em;
+      color: #d8d0c4; border-top: 1px solid #ffffff18; padding-top: 12px;
+      animation: breathe 1.8s ease infinite;
+    }
+    .floor-table {
+      width: min(860px, 96vw);
+      min-height: 320px;
+      background: linear-gradient(180deg, #3f362cee, #2c261fee);
+      border: 1px solid #5a4e42;
+      box-shadow: 0 30px 60px #0009, inset 0 1px 0 #ffffff12;
+      padding: 22px 20px 28px;
+      position: relative;
+    }
+    .floor-table .dust {
+      position: absolute; inset: 0; pointer-events: none; opacity: .22; z-index: 0;
+      background: url("data:image/svg+xml,%3Csvg viewBox='0 0 120 120' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.35'/%3E%3C/svg%3E");
+    }
+    .table-cam {
+      position: absolute; left: 50%; top: -28px; z-index: 4;
+      width: 92px; height: 62px; transform: translateX(-50%) rotate(-4deg);
+      border: 0; padding: 0; cursor: pointer;
+      background: linear-gradient(160deg, #2a2e32, #14171a);
+      box-shadow: 0 10px 22px #0008, inset 0 1px 0 #ffffff18;
+      opacity: 0; pointer-events: none;
+      transition: opacity .4s, transform .45s cubic-bezier(.22,1,.36,1);
+    }
+    .table-cam.show { opacity: 1; pointer-events: auto; }
+    .table-cam.placed {
+      top: 18px; left: 18px; transform: rotate(-8deg); cursor: default;
+      width: 78px; height: 52px;
+    }
+    .table-cam .lens {
+      position: absolute; left: 10px; top: 50%; width: 28px; height: 28px;
+      transform: translateY(-50%); border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #4a5560, #0b0d10 70%);
+      box-shadow: inset 0 0 0 2px #ffffff18, 0 0 0 3px #1c2024;
+    }
+    .table-cam .body-mark {
+      position: absolute; right: 8px; top: 10px; bottom: 10px; width: 28px;
+      border: 1px solid #ffffff14; background: #0c0e10;
+    }
+    .hand-cam-hold {
+      position: absolute; right: 8%; bottom: 8%; z-index: 5;
+      width: 110px; height: 74px; border: 0; padding: 0; cursor: pointer;
+      background: linear-gradient(160deg, #32363b, #16191c);
+      box-shadow: 0 16px 36px #000a;
+      transform: rotate(8deg);
+      animation: camBob 2.4s ease-in-out infinite;
+    }
+    .hand-cam-hold.hide { opacity: 0; pointer-events: none; transform: translateY(20px) rotate(8deg); transition: .4s; }
+    @keyframes camBob {
+      0%, 100% { transform: rotate(8deg) translateY(0); }
+      50% { transform: rotate(6deg) translateY(-6px); }
+    }
+    .hand-cam-hold .lens {
+      position: absolute; left: 14px; top: 50%; width: 34px; height: 34px;
+      transform: translateY(-50%); border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #55606a, #0b0d10 70%);
+      box-shadow: inset 0 0 0 2px #ffffff20, 0 0 0 4px #1c2024;
+    }
+    .hand-cam-hold .body-mark {
+      position: absolute; right: 10px; top: 12px; bottom: 12px; width: 34px;
+      border: 1px solid #ffffff16; background: #0c0e10;
+    }
+    .photo-pile {
+      display: flex; flex-wrap: wrap; gap: 12px; min-height: 100px;
+      align-content: flex-start; position: relative; z-index: 4;
+      margin-top: 56px; margin-left: 70px;
+      opacity: 0; pointer-events: none;
+      transform: translateY(8px);
+      transition: .45s ease;
+    }
+    .photo-pile.show { opacity: 1; pointer-events: auto; transform: none; }
+    .print {
+      width: 118px; height: 84px; border: 3px solid #efe8dc; background: #1a1a1a;
+      box-shadow: 0 8px 16px #0006; transform: rotate(var(--r, -3deg));
+      overflow: hidden; position: relative; cursor: zoom-in; padding: 0;
+      transition: transform .25s, box-shadow .25s;
+    }
+    .print:hover {
+      transform: rotate(var(--r, -3deg)) scale(1.06);
+      box-shadow: 0 12px 24px #0008;
+      z-index: 3;
+    }
+    .print-mount { width: 100%; height: 100%; }
+    .print img, .print video, .print canvas {
+      width: 100%; height: 100%; object-fit: cover; display: block;
+      filter: grayscale(.15) contrast(1.05);
+    }
+    .print .miss {
+      position: absolute; inset: 0; display: grid; place-items: center;
+      font: 9px/1.3 ui-monospace, monospace; color: #8b939c; text-align: center; padding: 4px;
+      background: #1c222a;
+    }
+    .pc-scatter {
+      position: absolute; inset: 0; z-index: 3; pointer-events: none;
+    }
+    .pc-scatter.show { pointer-events: none; }
+    .pc-piece {
+      position: absolute; width: 86px; height: 60px; border: 0; padding: 3px;
+      background: #efe8dc; cursor: pointer; pointer-events: auto;
+      box-shadow: 0 8px 18px #0007;
+      opacity: 0; transform: translateY(10px) rotate(var(--r, 6deg));
+      transition: opacity .4s, transform .4s, box-shadow .2s;
+    }
+    .pc-scatter.show .pc-piece {
+      opacity: 1; transform: rotate(var(--r, 6deg));
+      animation: notice .7s ease both;
+    }
+    .pc-piece:hover {
+      box-shadow: 0 12px 22px #0009;
+      z-index: 6 !important;
+    }
+    .pc-piece.face-down {
+      background: #c9bfae;
+      background-image:
+        repeating-linear-gradient(45deg, #0000 0 6px, #0001 6px 7px),
+        linear-gradient(#d4cbb8, #b9ae9a);
+    }
+    .pc-piece.face-down .mini-face { display: none; }
+    .pc-piece .mini-face {
+      position: absolute; inset: 4px; overflow: hidden;
+      background: linear-gradient(#d8d2c4 0 46%, #ebe4d6 46%);
+      border: 1px solid #d2c9b8;
+    }
+    .pc-piece .mini-face .bird {
+      position: absolute; right: 28%; top: 18%; font-size: 16px; color: #1e4a9c;
+    }
+    .pc-piece .glow {
+      position: absolute; inset: -8px; border-radius: 4px; pointer-events: none;
+      box-shadow: 0 0 18px #3d7ad655;
+      animation: breathe 1.8s ease infinite;
+    }
+    .shelter-bar {
+      position: relative; z-index: 4;
+      display: flex; justify-content: space-between; align-items: center; gap: 12px;
+      padding: 12px 16px; background: #0a0b0dee; border-top: 1px solid #ffffff12;
+      color: #8b939c; font-size: 12px;
+    }
+    .shelter-bar .hint-main { color: #ece8e1; }
+    .shelter-bar .btn.main { padding: 8px 14px; font-size: 12px; }
+    .shelter-bar .btn.main[hidden] { display: none !important; }
+
+    .zoom-layer, .pc-layer {
+      position: fixed; inset: 0; z-index: 40;
+      display: grid; place-items: center;
+      background: #050505e8; padding: 20px;
+      opacity: 0; pointer-events: none; transition: opacity .22s;
+    }
+    .zoom-layer.on, .pc-layer.on { opacity: 1; pointer-events: auto; }
+    .zoom-card {
+      width: min(720px, 94vw);
+      background: #efe8dc; padding: 16px 16px 22px;
+      box-shadow: 0 30px 70px #000c;
+      transform: scale(.92);
+      transition: transform .28s cubic-bezier(.22,1,.36,1);
+      position: relative;
+    }
+    .zoom-layer.on .zoom-card { transform: scale(1); }
+    .zoom-mount {
+      width: 100%; aspect-ratio: 4/3; background: #111; overflow: hidden;
+    }
+    .zoom-mount img, .zoom-mount canvas {
+      width: 100%; height: 100%; object-fit: cover; display: block;
+    }
+    .zoom-card figcaption {
+      margin-top: 12px; text-align: center;
+      font: 11px/1 ui-monospace, monospace; color: #5a5248; letter-spacing: .14em;
+    }
+    .zoom-card .zoom-x {
+      position: absolute; top: 8px; right: 10px;
+      width: 32px; height: 32px; border: 0; background: #0000;
+      color: #5a5248; font-size: 22px; line-height: 1; cursor: pointer;
+    }
+    .pc-viewer {
+      width: min(560px, 94vw);
+      background: #efe8dc; color: #1c1915;
+      aspect-ratio: 1.45; padding: 12px;
+      box-shadow: 0 30px 60px #000a;
+      position: relative;
+      transform: rotate(-1deg) scale(.96);
+      transition: transform .3s;
+    }
+    .pc-layer.on .pc-viewer { transform: rotate(-1deg) scale(1); }
+    .pc-viewer .sea-box { height: calc(100% - 28px); }
+    .pc-viewer .pc-cap {
+      height: 28px; display: flex; justify-content: space-between; align-items: end;
+      font: 9px/1 ui-monospace, monospace; color: #6f675c;
+    }
+    .pc-viewer .back {
+      position: absolute; inset: 14px; background: #efe8dcf5; padding: 16px 18px;
+      font: clamp(13px, 1.15vw, 15px)/1.7 Georgia, "Songti SC", serif;
+      opacity: 0; pointer-events: none; transition: opacity .35s;
+    }
+    .pc-viewer.flipped .back { opacity: 1; pointer-events: auto; }
+    .pc-viewer.flipped .sea-box, .pc-viewer.flipped .pc-cap { opacity: 0; }
+    .layer-close {
+      position: absolute; top: 16px; right: 16px;
+      border: 1px solid #ffffff30; background: #0008; color: #ece8e1;
+      padding: 8px 12px; font: 11px/1 ui-monospace, monospace; letter-spacing: .12em;
+      cursor: pointer;
+    }
+    .pc-actions {
+      position: absolute; bottom: 18px; left: 50%; transform: translateX(-50%);
+      display: flex; gap: 8px; z-index: 21;
+    }
+
+    /* explore keep */
+    .pad h2 {
+      font-family: Georgia, "Songti SC", serif; font-weight: 500;
+      font-size: clamp(22px, 3.4vw, 36px); margin-bottom: 10px;
+    }
+    .tag {
+      display: inline-block; margin-bottom: 10px; padding: 3px 7px;
+      border: 1px solid #ffffff22; color: var(--muted); font-size: 10px; letter-spacing: .14em;
+    }
+    .lead { color: var(--muted); font-size: 14px; line-height: 1.65; max-width: 34em; }
+    .micro { margin-top: 10px; color: #6f777f; font-size: 12px; }
+    .sea-c { color: var(--sea); }
+
+    .split {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: center;
+      max-width: 1080px; margin: 0 auto;
+    }
+    .photo {
+      position: relative; min-height: 340px; overflow: hidden; border: 1px solid #ffffff14;
+    }
+    .photo img { width: 100%; height: 100%; object-fit: cover; min-height: 340px; display: block; filter: saturate(.85); }
+    .hold {
+      position: relative; overflow: hidden; width: 200px; height: 44px;
+      border: 1px solid #ffffff30; background: #ffffff10; color: var(--ink);
+    }
+    .hold span { position: relative; z-index: 2; }
+    .hold-bar { position: absolute; inset: 0 auto 0 0; width: 0; background: #ffffff28; }
+    .hold.done { background: #ece8e1; color: #101214; }
+
+    .cards-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0; }
+    .mini {
+      min-height: 90px; background: #ffffff08; border: 1px solid #ffffff18; padding: 10px; text-align: left; color: var(--ink);
+    }
+    .mini.packed { opacity: .25; pointer-events: none; }
+    .mini b { color: var(--muted); font: 10px/1 ui-monospace, monospace; }
+    .mini p { font-size: 13px; margin-top: 10px; }
+    .bag {
+      min-height: 160px; border: 1px dashed #ffffff30; display: grid; place-items: center;
+      text-align: center; color: var(--muted); font-size: 12px;
+    }
+    .bag.ready { border-color: var(--ok); color: var(--ok); }
+
+    .explore-wrap { max-width: 1100px; margin: 0 auto; }
+    .explore-help {
+      display: flex; flex-wrap: wrap; gap: 8px 14px; margin-bottom: 10px;
+      color: var(--muted); font-size: 12px;
+    }
+    .explore-help kbd {
+      display: inline-block; padding: 2px 5px; border: 1px solid #ffffff28;
+      background: #ffffff10; font-family: ui-monospace, monospace; font-size: 11px; color: var(--ink);
+    }
+    .room {
+      position: relative; height: min(60vh, 500px); overflow: hidden;
+      border: 1px solid #ffffff18;
+      background: #1a1f24 url("media/scenes/temporary-shelter.jpg") center/cover;
+      touch-action: none; user-select: none;
+    }
+    .room::after {
+      content: ""; position: absolute; inset: 0; pointer-events: none;
+      background: radial-gradient(ellipse at center, transparent 35%, #0009 100%);
+    }
+    .player {
+      position: absolute; width: 28px; height: 44px; z-index: 8;
+      transform: translate(-50%, -100%);
+    }
+    .player .body {
+      width: 18px; height: 28px; margin: 0 auto;
+      background: linear-gradient(#cfd6dc, #8b949c); border-radius: 3px;
+      box-shadow: 0 0 0 1px #0006;
+    }
+    .player .head {
+      width: 14px; height: 14px; margin: 0 auto 2px; background: #ddd6cc; border-radius: 50%;
+    }
+    .player .feet { width: 22px; height: 4px; margin: 2px auto 0; background: #3a4046; border-radius: 2px; }
+    .hotspot {
+      position: absolute; width: 56px; height: 56px; z-index: 6;
+      transform: translate(-50%, -50%); border-radius: 50%;
+      background: radial-gradient(circle, #ffffff18 0 28%, transparent 70%);
+      border: 1px dashed #ffffff00; padding: 0; overflow: visible;
+    }
+    .hotspot.near {
+      border-color: #ffffff55; box-shadow: 0 0 0 6px #ffffff10;
+      animation: breathe 1.6s ease infinite;
+    }
+    .hotspot.taken { opacity: .25; pointer-events: none; filter: grayscale(1); }
+    @keyframes breathe {
+      0%, 100% { transform: translate(-50%, -50%) scale(1); }
+      50% { transform: translate(-50%, -50%) scale(1.05); }
+    }
+    .hotspot img {
+      width: 100%; height: 100%; object-fit: cover; border-radius: 50%; border: 2px solid #ffffff22;
+    }
+    .float-label {
+      position: absolute; left: 50%; bottom: calc(100% + 8px);
+      transform: translateX(-50%) translateY(6px);
+      white-space: nowrap; padding: 5px 8px; background: #0a0b0dee;
+      border: 1px solid #ffffff30; font-size: 12px; opacity: 0; transition: .2s; pointer-events: none;
+    }
+    .hotspot.near .float-label { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .float-label em { color: var(--sea); font-style: normal; font-size: 10px; margin-left: 5px; }
+    .inspect {
+      position: absolute; left: 10px; right: 10px; bottom: 10px; z-index: 12;
+      display: none; gap: 10px; align-items: stretch;
+      background: #0a0b0df2; border: 1px solid #ffffff28; padding: 10px;
+    }
+    .inspect.on { display: grid; grid-template-columns: 68px 1fr auto; }
+    .inspect img { width: 68px; height: 68px; object-fit: cover; border: 1px solid #ffffff22; }
+    .inspect h4 { font-size: 14px; margin-bottom: 4px; font-family: Georgia, "Songti SC", serif; }
+    .inspect p { color: var(--muted); font-size: 12px; line-height: 1.45; }
+    .inv { margin-top: 10px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .inv-slot {
+      min-height: 60px; border: 1px dashed #ffffff22; background: #ffffff06;
+      display: grid; place-items: center; text-align: center; padding: 6px; color: #6f777f; font-size: 11px;
+    }
+    .inv-slot.filled { border-style: solid; border-color: #ffffff30; color: var(--ink); }
+    .inv-slot img { width: 34px; height: 34px; object-fit: cover; border-radius: 3px; margin-bottom: 3px; }
+    .explore-foot {
+      margin-top: 10px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;
+    }
+    .warn-line { color: #e98b7f; font-size: 12px; }
+
+    .memory {
+      display: grid; grid-template-columns: 1.15fr .85fr; max-width: 1060px; margin: 0 auto;
+      border: 1px solid #ffffff14; min-height: 420px;
+    }
+    .memory-art img { width: 100%; height: 100%; object-fit: cover; min-height: 420px; display: block; filter: saturate(.8); }
+    .memory-copy { padding: 24px; background: #12161b; display: flex; flex-direction: column; justify-content: center; }
+    .dots { display: flex; gap: 5px; margin-bottom: 10px; }
+    .dots i { width: 14px; height: 2px; background: #ffffff22; }
+    .dots i.on { background: var(--sea); }
+    .quote { border-left: 2px solid var(--sea); padding-left: 10px; color: #c5ccd2; margin: 12px 0; line-height: 1.55; }
+
+    .letter-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: center;
+      max-width: 1080px; margin: 0 auto;
+    }
+    .postcard {
+      background: #efe8dc; color: #1c1915; aspect-ratio: 1.45; padding: 12px;
+      box-shadow: 0 24px 50px #0008; position: relative; transform: rotate(-1deg);
+    }
+    .sea-box {
+      height: calc(100% - 28px); position: relative; overflow: hidden;
+      border: 1px solid #d2c9b8; background: linear-gradient(#d8d2c4 0 46%, #ebe4d6 46%);
+    }
+    .pc-cap {
+      height: 28px; display: flex; justify-content: space-between; align-items: end;
+      font: 9px/1 ui-monospace, monospace; color: #6f675c;
+    }
+    .back {
+      position: absolute; inset: 14px; background: #efe8dcf2; padding: 16px 18px;
+      font: clamp(13px, 1.1vw, 15px)/1.7 Georgia, "Songti SC", serif;
+    }
+    .back p { margin-bottom: 8px; }
+    .stamp {
+      float: right; width: 58px; height: 46px; border: 1px dashed #9a9184;
+      display: grid; place-items: center; text-align: center; font: 8px/1.3 ui-monospace, monospace;
+      color: #6f675c; transform: rotate(4deg);
+    }
+    .ethics {
+      margin: 12px 0 14px; padding: 10px; border: 1px solid #ffffff18; background: #ffffff08;
+      font-size: 12px; color: var(--muted); line-height: 1.55;
+    }
+    .ethics b { display: block; color: var(--ink); margin-bottom: 3px; }
+
+    .sky-choices { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 14px 0; }
+    .sky {
+      height: 110px; border: 1px solid #ffffff22; color: #fff; display: flex; align-items: end;
+      padding: 10px; text-align: left; font-size: 12px; box-shadow: inset 0 -36px 36px #0006;
+    }
+    .sky:nth-child(1) { background: linear-gradient(#4f84c8, #b4d4f0); }
+    .sky:nth-child(2) { background: linear-gradient(#6a727a, #c0c2be); }
+    .sky:nth-child(3) { background: linear-gradient(#c88858, #6f84a8); }
+    .sky:nth-child(4) { background: linear-gradient(#1c2436, #4e5c78); }
+    .sky.chosen { outline: 2px solid #ece8e1; outline-offset: 2px; }
+
+    .write {
+      display: grid; grid-template-columns: .8fr 1.2fr; gap: 18px; max-width: 1080px; margin: 0 auto;
+    }
+    .editor {
+      background: #12161b; border: 1px solid #ffffff18; min-height: min(52vh, 480px);
+      padding: 12px; display: grid; grid-template-rows: 22px 1fr 46px;
+    }
+    .editor-top {
+      display: flex; justify-content: space-between; color: var(--muted);
+      font: 10px/1 ui-monospace, monospace; border-bottom: 1px solid #ffffff14; padding-bottom: 6px;
+    }
+    textarea {
+      border: 0; outline: 0; resize: none; background: transparent; width: 100%; height: 100%;
+      padding: 12px 0; color: var(--ink); line-height: 1.8; font-size: 15px;
+      font-family: Georgia, "Songti SC", serif;
+    }
+    .editor-bottom {
+      border-top: 1px solid #ffffff14; display: flex; justify-content: space-between; align-items: end;
+      color: var(--muted); font-size: 11px; padding-top: 8px;
+    }
+    .tip { margin-top: 10px; padding: 10px; background: #ffffff08; border: 1px solid #ffffff14; font-size: 12px; color: var(--muted); }
+    .tip button {
+      display: block; width: 100%; margin-top: 6px; border: 0; border-top: 1px solid #ffffff14;
+      background: transparent; color: #9eb6d8; text-align: left; padding-top: 6px;
+    }
+
+    .panel {
+      max-width: 720px; margin: 0 auto; background: #12161b; border: 1px solid #ffffff18; padding: 22px;
+    }
+    .orbit {
+      width: 58px; height: 58px; margin: 0 auto 12px; border: 1px dashed #ffffff30; border-radius: 50%;
+      display: grid; place-items: center;
+    }
+    .orbit.run { animation: spin 1s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .checks {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 12px 0;
+      padding: 10px 0; border-block: 1px solid #ffffff14; font-size: 12px; color: var(--muted);
+    }
+    .checks span { color: var(--ok); margin-right: 4px; }
+    .route { display: grid; gap: 6px; margin: 10px 0; }
+    .route-step {
+      display: grid; grid-template-columns: 26px 1fr auto; gap: 8px; align-items: center;
+      padding: 8px; border: 1px solid #ffffff14; font-size: 13px;
+    }
+    .route-step i {
+      width: 18px; height: 18px; border: 1px solid #ffffff30; border-radius: 50%;
+      display: grid; place-items: center; font-style: normal; font-size: 10px;
+    }
+    .route-step.done i { border-color: var(--ok); color: var(--ok); }
+    .route-step span { color: var(--muted); font-size: 11px; }
+
+    .finale {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: center;
+      max-width: 1080px; margin: 0 auto;
+    }
+    .finale .postcard { width: 100%; }
+    .final-note {
+      position: absolute; inset: 20px 12px 16px 48%; background: #efe8dcee; padding: 14px 12px;
+      border-left: 1px solid #c8c0b2; font: 14px/1.6 Georgia, "Songti SC", serif; color: #1c1915;
+    }
+    .final-note em { color: #1e4a9c; font-style: normal; }
+    .spark {
+      width: 9px; height: 9px; border-radius: 50%; background: var(--sea);
+      box-shadow: 0 0 14px #3d7ad688; margin: 8px 0 10px; animation: spark 2s ease-in-out infinite;
+    }
+    @keyframes spark { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.3); opacity: .75; } }
+    .ending { display: block; margin-top: 12px; color: var(--muted); font-size: 13px; line-height: 1.65; }
+    .fade {
+      position: fixed; inset: 0; background: #0a0b0d; z-index: 99;
+      pointer-events: none; opacity: 0; transition: .22s;
+    }
+    .fade.on { opacity: 1; }
+    .center {
+      min-height: calc(100vh - 100px); display: grid; place-content: center; text-align: center;
+    }
+
+    @media (max-width: 900px) {
+      .split, .letter-grid, .write, .finale, .memory { grid-template-columns: 1fr; }
+      .cam-controls { grid-template-columns: 1fr; justify-items: center; text-align: center; }
+      .cam-hint { text-align: center; }
+      .film-strip { justify-content: center; }
+      .inspect.on { grid-template-columns: 56px 1fr; }
+      .inspect .btn { grid-column: 1 / -1; }
+      .sky-choices, .checks, .cards-grid, .inv { grid-template-columns: 1fr 1fr; }
+      .final-note { inset: auto 10px 10px; top: 48%; border-left: 0; border-top: 1px solid #c8c0b2; }
+      .finale .postcard { aspect-ratio: .95; }
+    }
+
+    /* ===== 2026 IMMERSIVE CUT ===== */
+    body::before {
+      content: ""; position: fixed; inset: 0; z-index: 120; pointer-events: none;
+      opacity: .13; mix-blend-mode: soft-light;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.55'/%3E%3C/svg%3E");
+    }
+    body::after {
+      content: ""; position: fixed; inset: 0; z-index: 119; pointer-events: none;
+      box-shadow: inset 0 0 140px #000b;
+    }
+    .hud {
+      backdrop-filter: blur(18px); height: 48px; padding-inline: clamp(14px, 3vw, 34px);
+      background: linear-gradient(90deg, #080908f2, #11100df0);
+    }
+    .hud::after {
+      content: ""; position: absolute; left: 0; bottom: -1px; width: var(--progress, 0%);
+      height: 1px; background: linear-gradient(90deg, #c84f42, var(--sea));
+      transition: width .45s ease;
+    }
+    .scene { min-height: calc(100vh - 48px); }
+    .btn { border-radius: 2px; letter-spacing: .05em; transition: transform .2s, background .2s; }
+    .btn:hover:not(:disabled) { transform: translateY(-2px); }
+    .btn.main { box-shadow: 0 10px 34px #0005; }
+
+    .pickup-bg {
+      background: #080909;
+    }
+    .pickup-bg video {
+      position: absolute; inset: -3%; width: 106%; height: 106%; object-fit: cover;
+      filter: grayscale(.8) sepia(.16) contrast(1.12) brightness(.32);
+      animation: documentaryDrift 14s ease-in-out infinite alternate;
+    }
+    .pickup-bg::after {
+      content: ""; position: absolute; inset: 0;
+      background:
+        linear-gradient(90deg, #050606e8 0%, #0506065c 45%, #050606d9 100%),
+        linear-gradient(0deg, #050606 0%, transparent 42%, #050606a8 100%);
+    }
+    @keyframes documentaryDrift { to { transform: scale(1.06) translate(-1.2%, -.8%); } }
+    .opening-copy {
+      position: absolute; z-index: 4; left: clamp(20px, 6vw, 92px); top: 9%;
+      width: min(520px, 78vw); pointer-events: none;
+    }
+    .opening-copy .kicker {
+      color: #e16657; font: 11px/1 ui-monospace, monospace; letter-spacing: .25em;
+      margin-bottom: 14px;
+    }
+    .opening-copy h1 {
+      font: 500 clamp(34px, 6vw, 78px)/.98 "Iowan Old Style", Georgia, "Songti SC", serif;
+      letter-spacing: -.035em; text-shadow: 0 10px 34px #000; max-width: 8em;
+    }
+    .opening-copy p {
+      margin-top: 16px; color: #bbb6ac; max-width: 31em; line-height: 1.75;
+      font-size: clamp(13px, 1.4vw, 16px);
+    }
+    .opening-copy strong { color: #f3eee6; font-weight: 500; }
+    .hand-cam {
+      width: min(310px, 62vw); justify-self: end; margin-right: clamp(18px, 10vw, 150px);
+      transform-origin: 50% 75%; border: 1px solid #ffffff18;
+    }
+    .hand-cam::before {
+      content: "FIELD UNIT 07"; position: absolute; left: 20px; top: 18px;
+      font: 8px/1 ui-monospace, monospace; letter-spacing: .18em; color: #8c969f;
+    }
+    .hand-cam .label { color: #f3eee6; }
+    .pickup-tip { bottom: 4.5%; left: 0; right: 0; }
+    .pickup-tip::before {
+      content: "建议佩戴耳机 · 前半段含战场环境音"; display: block; margin-bottom: 10px;
+      color: #aaa49a; font: 10px/1 ui-monospace, monospace; letter-spacing: .12em;
+    }
+
+    .cam-stage::before {
+      content: ""; position: absolute; inset: 0; pointer-events: none;
+      background:
+        radial-gradient(circle at 12% 18%, #aa624313, transparent 30%),
+        repeating-linear-gradient(90deg, transparent 0 47px, #ffffff05 48px);
+    }
+    .cam-body { border: 1px solid #ffffff18; }
+    .cam-body::before {
+      content: ""; position: absolute; width: 34%; height: 12px; left: 33%; top: -12px;
+      border-radius: 9px 9px 0 0; background: #171a1f; border: 1px solid #ffffff10;
+    }
+    .viewfinder .feed { filter: contrast(1.12) saturate(.58) sepia(.1); }
+    .viewfinder::after {
+      content: ""; position: absolute; inset: 0; z-index: 3; pointer-events: none;
+      background: repeating-linear-gradient(0deg, transparent 0 3px, #00000016 3px 4px);
+    }
+    .field-caption {
+      position: absolute; z-index: 8; left: 18px; top: 18px; width: min(460px, 72%);
+      padding: 12px 14px; border-left: 2px solid #e15b4d;
+      background: linear-gradient(90deg, #050607d9, #05060700);
+      text-shadow: 0 2px 10px #000;
+    }
+    .field-caption b {
+      display: block; font: 600 clamp(13px, 1.4vw, 18px)/1.3 ui-monospace, monospace;
+      color: #f1ede6; letter-spacing: .04em;
+    }
+    .field-caption span { display: block; margin-top: 5px; color: #c1bbb2; font-size: 11px; line-height: 1.5; }
+    .cam-hint { color: #d1cbc2; font-size: 12px; }
+
+    .shelter-enter .enter-copy {
+      max-width: 540px; text-align: left; padding: clamp(24px, 4vw, 44px);
+      background: linear-gradient(135deg, #0b0908e8, #15100dd4);
+      box-shadow: 0 30px 80px #000b; border-left: 2px solid #8b725b;
+    }
+    .shelter-enter h2 { font-size: clamp(38px, 6vw, 66px); }
+    .shelter-enter p { font-size: clamp(14px, 1.5vw, 17px); color: #d0c7ba; }
+    .shelter-enter .eyebrow {
+      font: 10px/1 ui-monospace, monospace; color: #bfa68a; letter-spacing: .22em; margin-bottom: 12px;
+    }
+    .narrative-head {
+      max-width: 1100px; margin: 0 auto 14px; display: flex; justify-content: space-between;
+      gap: 20px; align-items: end;
+    }
+    .narrative-head h2 { margin: 0; color: #f4efe7; }
+    .narrative-head p { color: #aaa49a; max-width: 44em; line-height: 1.6; font-size: 13px; }
+    .room { height: min(62vh, 560px); box-shadow: 0 24px 70px #0009; }
+    .hotspot { transition: opacity .25s, filter .25s; }
+
+    .memory { box-shadow: 0 30px 80px #0008; background: #12110f; }
+    .memory-art { position: relative; overflow: hidden; }
+    .memory-art::after {
+      content: ""; position: absolute; inset: 0; pointer-events: none;
+      background: linear-gradient(90deg, transparent 65%, #12110f);
+    }
+    .memory-art img { filter: saturate(.58) sepia(.12) contrast(1.04); transform: scale(1.015); }
+    .memory-copy { background: linear-gradient(145deg, #171613, #0e0f10); }
+    .memory-copy .archive-label {
+      color: #a99882; font: 10px/1 ui-monospace, monospace; letter-spacing: .18em; margin-bottom: 14px;
+    }
+    .memory-copy .small-life { color: #8d8982; line-height: 1.7; margin: 0 0 18px; font-size: 13px; }
+
+    .write { align-items: stretch; }
+    .write-context {
+      min-height: 480px; padding: clamp(20px, 3vw, 34px);
+      background: linear-gradient(#13110fcc, #0c0d0eec), url("media/scenes/classroom.jpg") center/cover;
+      border: 1px solid #ffffff18; display: flex; flex-direction: column; justify-content: end;
+    }
+    .write-context .tagline { color: #c7bba9; font: 10px/1 ui-monospace, monospace; letter-spacing: .18em; }
+    .write-context h2 { margin: 12px 0; }
+    .write-context p { color: #a9a49c; line-height: 1.7; font-size: 13px; }
+    .editor { background: linear-gradient(145deg, #17191b, #0d0e0f); box-shadow: 0 28px 80px #0007; }
+
+    .finale-stage {
+      min-height: calc(100vh - 48px); position: relative; overflow: hidden;
+      display: grid; place-items: center; padding: clamp(18px, 4vw, 48px);
+      background: linear-gradient(#07090be8, #0a0b0de8), url("media/scenes/future-school.jpg") center/cover;
+    }
+    .finale-stage::before {
+      content: ""; position: absolute; inset: 0; background:
+        radial-gradient(circle at 70% 24%, #3d7ad62b, transparent 30%),
+        linear-gradient(90deg, #070809, transparent 42%, #070809cc);
+    }
+    .finale { position: relative; z-index: 2; width: 100%; }
+    .final-copy h2 { font-size: clamp(32px, 5vw, 62px); line-height: 1.05; }
+    .final-copy p { color: #bdb7ad; line-height: 1.8; margin-top: 12px; max-width: 34em; }
+    .final-manifesto {
+      position: fixed; inset: 48px 0 0; z-index: 50; display: none; place-items: center;
+      padding: 24px; text-align: center; background: #060708f5;
+    }
+    .final-manifesto.on { display: grid; animation: in .8s ease both; }
+    .manifesto-line {
+      font: 500 clamp(34px, 7vw, 98px)/1.03 "Iowan Old Style", Georgia, "Songti SC", serif;
+      max-width: 12em; letter-spacing: -.03em;
+    }
+    .manifesto-line em { color: #4d82d1; font-style: normal; }
+    .manifesto-sub { margin-top: 18px; color: #aaa49a; line-height: 1.7; }
+
+    @media (max-width: 720px) {
+      .opening-copy { top: 5%; left: 20px; width: calc(100vw - 40px); }
+      .opening-copy h1 { font-size: 42px; }
+      .opening-copy p { max-width: 22em; }
+      .hand-cam { margin: 130px 0 0; justify-self: center; width: min(250px, 62vw); }
+      .field-caption { top: 10px; left: 10px; }
+      .field-caption span { display: none; }
+      .narrative-head { display: block; }
+      .narrative-head p { margin-top: 8px; }
+      .memory-art::after { background: linear-gradient(0deg, #12110f, transparent 35%); }
+    }
+  </style>
+  <link rel="stylesheet" href="story-v3.css">
+  <link rel="stylesheet" href="story-mobile.css">
+</head>
+<body>
+  <header class="hud">
+    <span id="hudLeft">CAMERA</span>
+    <b id="hudMid">ONE SMALL PEACE</b>
+    <span id="hudRight">00</span>
+  </header>
+  <main id="game"></main>
+  <div class="fade" id="fade"></div>
+
+  <script>
+    /*
+      拍照素材（放入 media/camera/）：
+      war-01.mp4 / war-02.mp4  —— 战争视频（取景器内播放，每段拍一张）
+      sfx-01.aac —— 战场环境音
+      sfx-02.aac —— 快门/冲击感
+      若 war-*.mp4 尚未放入，会回退到 media/news-*.mp4
+    */
+    const WAR_CLIPS = [
+      {
+        video: "media/camera/war-01.mp4",
+        fallback: "media/news-rubble.mp4",
+        ambience: "media/camera/sfx-01.aac",
+        shutter: "media/camera/sfx-02.aac",
+        label: "FIELD · 01"
+      },
+      {
+        video: "media/camera/war-02.mp4",
+        fallback: "media/news-strike.mp4",
+        ambience: "media/camera/sfx-01.aac",
+        shutter: "media/camera/sfx-02.aac",
+        label: "FIELD · 02"
+      },
+      {
+        video: "media/camera/war-03.mp4",
+        fallback: "media/news-rubble.mp4",
+        ambience: "media/camera/sfx-01.aac",
+        shutter: "media/camera/sfx-02.aac",
+        label: "FIELD · 03"
+      }
+    ];
+
+    const FIELD_NOTES = [
+      {
+        title: "城市不会在一秒钟内消失",
+        text: "它先失去窗户，再失去街道，最后失去人们熟悉回家的方向。请按下快门。"
+      },
+      {
+        title: "镜头里的人，都有名字",
+        text: "新闻会把他们写成数字；这一刻，请记住每个数字都曾有一张餐桌、一棵树和一个放学的下午。"
+      },
+      {
+        title: "有些东西不该只成为素材",
+        text: "第三张照片之后，请放下相机。废墟里还有一封信，没有收件人。"
+      }
+    ];
+
+    const game = document.getElementById("game");
+    const fade = document.getElementById("fade");
+    const hudLeft = document.getElementById("hudLeft");
+    const hudMid = document.getElementById("hudMid");
+    const hudRight = document.getElementById("hudRight");
+
+    const TOTAL = 13;
+    let step = 0;
+    let soundOn = false;
+    let activeAudios = [];
+    let soundTimers = [];
+    let audioCtx = null;
+    let ambienceNodes = [];
+    let holdTimer = null;
+    let packedCount = 0;
+    let memoryIndex = 0;
+    let bagItems = [];
+    let chosenSky = "";
+    let exploreCleanup = null;
+    let capturedStills = []; // dataURL 抓拍帧，给破屋整理用
+    let camShot = 0;
+
+    const defaultReply = `萨米尔，
+
+我是一名记者。
+我本来只是来拍摄战争的。
+
+今天在废墟边，我捡到了你的明信片。
+我这里的天空很蓝。
+以前镜头总是对着废墟，很少对着天空。
+
+你画的那只鸟，我看见了。`;
+    let reply = defaultReply;
+
+    const memories = [
+      { title: "柠檬树", text: "第一颗果子非常酸。", motif: "一棵树还在海的另一边。", image: "media/scenes/lemon-tree.jpg" },
+      { title: "屋顶", text: "妹妹总是抢先踩到终点。", motif: "他把海画进了屋顶。", image: "media/scenes/rooftop.jpg" },
+      { title: "空餐桌", text: "只画了一小杯水。", motif: "有些缺席写不进提要。", image: "media/scenes/empty-table.jpg" }
+    ];
+
+    const loot = [
+      { id: "pen", name: "蓝色笔", meaning: "他用它画每一片海。", img: "media/scenes/unfinished-sea.jpg", x: 22, y: 68 },
+      { id: "book", name: "画本", meaning: "第一页写着自己的名字。", img: "media/scenes/classroom.jpg", x: 38, y: 58 },
+      { id: "cards", name: "未寄出的明信片", meaning: "没有它，故事无法继续。", img: "media/scenes/unfinished-sea.jpg", x: 55, y: 72 },
+      { id: "key", name: "旧钥匙", meaning: "门已经不在那里了。", img: "media/scenes/empty-table.jpg", x: 70, y: 62 },
+      { id: "marble", name: "玻璃弹珠", meaning: "战争之前，他也只是个孩子。", img: "media/scenes/rooftop.jpg", x: 48, y: 82 },
+      { id: "leaf", name: "柠檬叶", meaning: "干枯易碎，却像一整棵树。", img: "media/scenes/lemon-tree.jpg", x: 82, y: 70 }
+    ];
+
+    function sea(two = false) {
+      return `<div class="sea-box"><span class="bird">⌁</span>${two ? '<span class="bird two">⌁</span>' : ""}<i class="wave w1"></i><i class="wave w2"></i></div>`;
+    }
+
+    function stopAmbience() {
+      ambienceNodes.forEach(n => { try { n.stop?.(); n.disconnect?.(); } catch (e) {} });
+      ambienceNodes = [];
+      if (audioCtx) { audioCtx.close().catch(() => {}); audioCtx = null; }
+    }
+
+    function cleanAudio() {
+      if (exploreCleanup) { exploreCleanup(); exploreCleanup = null; }
+      clearTimeout(holdTimer);
+      soundTimers.forEach(clearTimeout);
+      soundTimers = [];
+      activeAudios.forEach(a => { a.pause(); a.currentTime = 0; });
+      activeAudios = [];
+      stopAmbience();
+      document.querySelectorAll("video").forEach(v => v.pause());
+    }
+
+    function playEffect(src, volume = .3, delay = 0) {
+      if (!soundOn) return;
+      const t = setTimeout(() => {
+        const a = new Audio(src);
+        a.volume = volume;
+        activeAudios.push(a);
+        a.play().catch(() => {});
+      }, delay);
+      soundTimers.push(t);
+    }
+
+    function playWarBed(intense = false) {
+      if (!soundOn || !window.AudioContext) {
+        playEffect("media/explosion-public-1.mp3", .2, 200);
+        return;
+      }
+      stopAmbience();
+      audioCtx = new AudioContext();
+      const now = audioCtx.currentTime;
+      const makeNoise = (sec) => {
+        const buffer = audioCtx.createBuffer(1, audioCtx.sampleRate * sec, audioCtx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+        const src = audioCtx.createBufferSource();
+        src.buffer = buffer;
+        return src;
+      };
+      const rubble = makeNoise(2);
+      const f = audioCtx.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = 250;
+      const g = audioCtx.createGain();
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.exponentialRampToValueAtTime(intense ? 0.035 : 0.02, now + 0.05);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 1.6);
+      rubble.connect(f).connect(g).connect(audioCtx.destination);
+      rubble.start(now); rubble.stop(now + 2);
+      ambienceNodes.push(rubble);
+      playEffect("media/explosion-public-1.mp3", intense ? .24 : .16, 120);
+      if (intense) playEffect("media/explosion.mp3", .28, 40);
+    }
+
+    function transition(next) {
+      cleanAudio();
+      fade.classList.add("on");
+      setTimeout(() => {
+        step = next;
+        render();
+        scrollTo(0, 0);
+        fade.classList.remove("on");
+      }, 220);
+    }
+
+    function setChrome() {
+      const labels = ["拿起相机", "拍摄战争", "拍摄战争", "拍摄战争", "破屋整理", "查看明信片", "收起画片", "探索", "档案", "抉择", "天空", "回信", "转交", "回响"];
+      hudLeft.textContent = step <= 3 ? "REC" : step === 4 ? "SHELTER" : step === 7 ? "EXPLORE" : "FIELD";
+      hudMid.textContent = labels[step] || "ONE SMALL PEACE";
+      hudRight.textContent = step === 0 ? "READY" : String(step).padStart(2, "0") + "/" + TOTAL;
+      document.querySelector(".hud")?.style.setProperty("--progress", `${Math.max(0, step / TOTAL * 100)}%`);
+    }
+
+    function videoFeedHTML(clip) {
+      return `<video class="feed" id="camVideo" playsinline autoplay loop muted
+        data-primary="${clip.video}" data-fallback="${clip.fallback}"></video>`;
+    }
+
+    function bindCamVideo(clip, withSound) {
+      const video = document.getElementById("camVideo");
+      if (!video) return;
+      const tryPlay = (src, isFallback) => {
+        video.src = src;
+        video.muted = !(soundOn && withSound);
+        video.load();
+        video.play().catch(() => {
+          if (!isFallback && clip.fallback) tryPlay(clip.fallback, true);
+        });
+      };
+      video.addEventListener("error", () => {
+        if (video.dataset.usingFallback) return;
+        video.dataset.usingFallback = "1";
+        tryPlay(clip.fallback, true);
+      }, { once: true });
+      tryPlay(clip.video, false);
+    }
+
+    function playLoopAmbience(src, volume = .35) {
+      if (!soundOn || !src) return;
+      const a = new Audio(src);
+      a.loop = true;
+      a.volume = volume;
+      activeAudios.push(a);
+      a.play().catch(() => {});
+    }
+
+    function cloneCanvas(src) {
+      const c = document.createElement("canvas");
+      c.width = src.width;
+      c.height = src.height;
+      c.getContext("2d").drawImage(src, 0, 0);
+      return c;
+    }
+
+    /** 抓取当前视频帧。file:// 下 toDataURL 常被拦截，故优先返回 canvas */
+    function grabStillFromVideo() {
+      const video = document.getElementById("camVideo");
+      if (!video) return null;
+      video.pause();
+      const w = video.videoWidth || Math.max(1, video.clientWidth);
+      const h = video.videoHeight || Math.max(1, video.clientHeight);
+      if (!w || !h) return null;
+      const canvas = document.createElement("canvas");
+      canvas.width = w;
+      canvas.height = h;
+      try {
+        canvas.getContext("2d").drawImage(video, 0, 0, w, h);
+      } catch (e) {
+        return null;
+      }
+      try {
+        const url = canvas.toDataURL("image/jpeg", 0.85);
+        if (url && url.length > 100) return url;
+      } catch (e) {
+        /* tainted canvas：直接用 canvas 显示 */
+      }
+      return canvas;
+    }
+
+    function mountStill(container, still, tag = "img") {
+      container.innerHTML = "";
+      if (!still) {
+        container.innerHTML = `<div class="ph-mini">NO FRAME</div>`;
+        return;
+      }
+      if (typeof still === "string") {
+        const img = document.createElement(tag === "img" ? "img" : "img");
+        img.src = still;
+        img.alt = "";
+        container.appendChild(img);
+        return;
+      }
+      if (still instanceof HTMLCanvasElement) {
+        container.appendChild(cloneCanvas(still));
+      }
+    }
+
+    function cameraShell(clip, shotIndex) {
+      return `<div class="cam-stage">
+        <div class="cam-body">
+          <div class="cam-top">
+            <span class="brand-cam">FIELD CAM</span>
+            <span class="rec"><i></i>REC</span>
+            <span>GAZA</span>
+          </div>
+          <div class="viewfinder" id="vf">
+            ${videoFeedHTML(clip)}
+            <div class="field-caption">
+              <b>${FIELD_NOTES[shotIndex].title}</b>
+              <span>${FIELD_NOTES[shotIndex].text}</span>
+            </div>
+            <div class="vf-frame"></div>
+            <div class="vf-corners"><i></i><i></i></div>
+            <div class="crosshair"></div>
+            <div class="vf-meta"><span id="vfLabel">${clip.label}</span><span>1/125 · ISO 800</span></div>
+            <div class="shutter-flash" id="flash"></div>
+            <div class="snap-result" id="snap">
+              <div class="snap-card" id="snapCard">
+                <div id="snapMount"></div>
+                <span>CAPTURED</span>
+              </div>
+            </div>
+          </div>
+          <div class="cam-controls">
+            <div class="film-strip" id="strip">
+              ${WAR_CLIPS.map((_, i) => `<div class="thumb ${capturedStills[i] ? "got" : ""}" data-i="${i}"></div>`).join("")}
+            </div>
+            <button class="shutter" id="shutter" aria-label="快门"></button>
+            <div class="cam-hint" id="camHint">按下快门 · 拍一张</div>
+          </div>
+        </div>
+      </div>`;
+    }
+
+    function paintFilmStrip() {
+      WAR_CLIPS.forEach((_, i) => {
+        const thumb = document.querySelector(`.thumb[data-i="${i}"]`);
+        if (!thumb) return;
+        if (capturedStills[i]) {
+          thumb.classList.add("got");
+          mountStill(thumb, capturedStills[i]);
+        } else {
+          thumb.classList.remove("got");
+          thumb.innerHTML = `<div class="ph-mini">${String(i + 1).padStart(2, "0")}</div>`;
+        }
+      });
+    }
+
+    function runShootScene(index, nextStep) {
+      const clip = WAR_CLIPS[index];
+      camShot = index;
+      game.innerHTML = `<section class="scene">${cameraShell(clip, index)}</section>`;
+      bindCamVideo(clip, true);
+      playLoopAmbience(clip.ambience, .32);
+      paintFilmStrip();
+
+      const shutter = document.getElementById("shutter");
+      const flash = document.getElementById("flash");
+      const snap = document.getElementById("snap");
+      const snapMount = document.getElementById("snapMount");
+      const hint = document.getElementById("camHint");
+      let busy = false;
+
+      shutter.onclick = () => {
+        if (busy) return;
+        const video = document.getElementById("camVideo");
+        let started = false;
+        const doCapture = () => {
+          if (started) return;
+          started = true;
+          busy = true;
+          shutter.disabled = true;
+
+          flash.classList.remove("on");
+          void flash.offsetWidth;
+          flash.classList.add("on");
+          playEffect(clip.shutter, .55, 0);
+
+          const still = grabStillFromVideo();
+          if (still) capturedStills[index] = still;
+
+          paintFilmStrip();
+          mountStill(snapMount, capturedStills[index]);
+          snap.classList.add("on");
+          hint.textContent = capturedStills[index] ? "已拍下" : "抓拍失败，请再试";
+
+          if (!capturedStills[index]) {
+            busy = false;
+            shutter.disabled = false;
+            started = false;
+            setTimeout(() => snap.classList.remove("on"), 800);
+            if (video) video.play().catch(() => {});
+            return;
+          }
+
+          setTimeout(() => {
+            snap.classList.remove("on");
+            transition(nextStep);
+          }, 1300);
+        };
+
+        if (video && video.videoWidth) doCapture();
+        else if (video) {
+          if (video.requestVideoFrameCallback) {
+            video.requestVideoFrameCallback(() => doCapture());
+          } else {
+            video.addEventListener("loadeddata", doCapture, { once: true });
+            setTimeout(doCapture, 200);
+          }
+        } else doCapture();
+      };
+    }
+
+    function render() {
+      setChrome();
+      [
+        renderHook, renderCam1, renderCam2, renderCam3, renderShelter,
+        renderWind, renderArchive, renderExplore, renderMemories,
+        renderRead, renderSky, renderWrite, renderSend, renderFinale
+      ][step]();
+    }
+
+    function renderHook() {
+      game.innerHTML = `<section class="scene pickup">
+        <div class="pickup-bg"><video src="media/camera/war-01.mp4" autoplay muted loop playsinline></video></div>
+        <div class="opening-copy">
+          <div class="kicker">GAZA · AN UNDELIVERED STORY</div>
+          <h1>镜头记录了战争。<br>但还没有看见他。</h1>
+          <p>你是一名进入冲突现场的记录者。三张照片之后，你会遇见 <strong>11 岁的萨米尔</strong>——一个一直把海画成蓝色、却从未寄出过一张明信片的孩子。</p>
+        </div>
+        <button class="hand-cam" id="pick" type="button" aria-label="拿起相机">
+          <div class="lens"></div>
+          <div class="label">点击拿起相机 · 开始记录</div>
+        </button>
+        <div class="pickup-tip">
+          <button class="link" id="silent" style="color:#8b939c">静音进入</button>
+        </div>
+      </section>`;
+      const go = (snd) => {
+        soundOn = snd;
+        capturedStills = [];
+        camShot = 0;
+        transition(1);
+      };
+      document.getElementById("pick").onclick = () => go(true);
+      document.getElementById("silent").onclick = () => go(false);
+    }
+
+    function renderCam1() {
+      runShootScene(0, 2);
+    }
+
+    function renderCam2() {
+      runShootScene(1, 3);
+    }
+
+    function renderCam3() {
+      runShootScene(2, 4);
+    }
+
+    function renderShelter() {
+      const stills = WAR_CLIPS.map((_, i) => ({
+        still: capturedStills[i] || null,
+        rot: [-6, 4, -2][i] || 0,
+        label: String(i + 1).padStart(2, "0")
+      }));
+      const cards = [
+        { title: "柠檬树", body: "第一颗果子非常酸。他把那棵树画进了海。" },
+        { title: "屋顶", body: "妹妹总是抢先踩到终点。他把海画进了屋顶。" },
+        { title: "未寄出的信", body: "你好，陌生人。\n今天这里的天空是灰色的。但我还是用了蓝色画海。\n你那里的天空是什么颜色？\n— 萨米尔" }
+      ];
+
+      game.innerHTML = `<section class="scene shelter" id="shelterRoot">
+        <div class="shelter-enter" id="enterHouse" role="button" tabindex="0">
+          <div class="enter-copy">
+            <div class="eyebrow">AFTER THE THIRD FRAME</div>
+            <h2>先放下相机。</h2>
+            <p>枪声远了一些。你躲进一间破损的教室：窗户没有玻璃，风把纸角一遍遍掀起。桌面上落满灰，旁边散着孩子画过的海。</p>
+            <p>你已经拍下战争。接下来，请试着认识战争里具体的一个人。</p>
+            <div class="enter-cta">进入教室 →</div>
+          </div>
+        </div>
+        <div class="shelter-stage">
+          <div class="floor-table" id="table">
+            <div class="dust"></div>
+            <button class="table-cam" id="tableCam" type="button" aria-label="桌上的相机" disabled>
+              <span class="lens"></span><span class="body-mark"></span>
+            </button>
+            <button class="hand-cam-hold hide" id="handCam" type="button" aria-label="把相机放到桌上">
+              <span class="lens"></span><span class="body-mark"></span>
+            </button>
+            <div class="photo-pile" id="tablePile">
+              ${stills.map((s, i) => `
+                <button class="print" type="button" data-photo="${i}" style="--r:${s.rot}deg" aria-label="放大照片 ${s.label}">
+                  <div class="print-mount" data-mount="${i}"></div>
+                </button>`).join("")}
+            </div>
+            <div class="pc-scatter" id="scatter">
+              ${[
+                { i: 0, left: "58%", top: "18%", r: -28, w: 92, h: 64, z: 3, delay: .05, face: true, glow: false },
+                { i: 1, left: "72%", top: "42%", r: 41, w: 78, h: 54, z: 2, delay: .12, face: true, glow: false },
+                { i: 2, left: "48%", top: "52%", r: -12, w: 88, h: 62, z: 5, delay: .18, face: true, glow: true },
+                { i: 0, left: "81%", top: "12%", r: 67, w: 70, h: 48, z: 1, delay: .08, face: false, glow: false },
+                { i: 1, left: "63%", top: "68%", r: -52, w: 74, h: 52, z: 4, delay: .22, face: false, glow: false },
+                { i: 2, left: "38%", top: "62%", r: 19, w: 80, h: 56, z: 3, delay: .28, face: true, glow: false }
+              ].map((p, n) => `
+                <button class="pc-piece ${p.face ? "" : "face-down"}" type="button" data-card="${p.i}"
+                  style="left:${p.left};top:${p.top};--r:${p.r}deg;width:${p.w}px;height:${p.h}px;z-index:${p.z};animation-delay:${p.delay}s"
+                  aria-label="查看明信片">
+                  ${p.glow ? '<span class="glow"></span>' : ""}
+                  ${p.face ? '<div class="mini-face"><span class="bird">⌁</span></div>' : ""}
+                </button>`).join("")}
+            </div>
+          </div>
+        </div>
+        <div class="shelter-bar">
+          <span class="hint-main" id="shelterHint">门外有一间破屋</span>
+          <button class="btn main" id="shelterNext" hidden>继续 →</button>
+        </div>
+        <div class="zoom-layer" id="zoomLayer">
+          <figure class="zoom-card" id="zoomCard">
+            <button class="zoom-x" id="zoomClose" type="button" aria-label="关闭">×</button>
+            <div class="zoom-mount" id="zoomMount"></div>
+            <figcaption id="zoomCap">FRAME</figcaption>
+          </figure>
+        </div>
+        <div class="pc-layer" id="pcLayer">
+          <button class="layer-close" id="pcClose" type="button">关闭</button>
+          <article class="pc-viewer" id="pcViewer">
+            ${sea()}
+            <div class="pc-cap"><span>POSTCARD</span><span id="pcTitle">未寄出</span></div>
+            <div class="back" id="pcBack"></div>
+          </article>
+          <div class="pc-actions">
+            <button class="btn" id="pcFlip" type="button">翻到背面</button>
+          </div>
+        </div>
+      </section>`;
+
+      stills.forEach((s, i) => {
+        const mount = document.querySelector(`[data-mount="${i}"]`);
+        if (mount) mountStill(mount, s.still);
+      });
+
+      const enter = document.getElementById("enterHouse");
+      const handCam = document.getElementById("handCam");
+      const tableCam = document.getElementById("tableCam");
+      const pile = document.getElementById("tablePile");
+      const scatter = document.getElementById("scatter");
+      const hint = document.getElementById("shelterHint");
+      const nextBtn = document.getElementById("shelterNext");
+      const zoomLayer = document.getElementById("zoomLayer");
+      const zoomMount = document.getElementById("zoomMount");
+      const zoomCap = document.getElementById("zoomCap");
+      const pcLayer = document.getElementById("pcLayer");
+      const pcViewer = document.getElementById("pcViewer");
+      const pcBack = document.getElementById("pcBack");
+      const pcTitle = document.getElementById("pcTitle");
+      const pcFlip = document.getElementById("pcFlip");
+      let viewedCard = false;
+      let flipped = false;
+
+      const setHint = (t) => { hint.textContent = t; };
+
+      const goInside = () => {
+        enter.style.opacity = "0";
+        enter.style.pointerEvents = "none";
+        setTimeout(() => enter.remove(), 350);
+        handCam.classList.remove("hide");
+        setHint("把相机放到桌上");
+      };
+      enter.onclick = goInside;
+      enter.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") goInside(); };
+
+      handCam.onclick = () => {
+        handCam.classList.add("hide");
+        tableCam.classList.add("show", "placed");
+        tableCam.disabled = true;
+        setTimeout(() => {
+          pile.classList.add("show");
+          setHint("点击照片，放大查看");
+          setTimeout(() => {
+            scatter.classList.add("show");
+            setHint("桌上有散落的明信片……点击查看");
+          }, 900);
+        }, 280);
+      };
+
+      document.querySelectorAll("[data-photo]").forEach(btn => {
+        btn.onclick = (e) => {
+          e.stopPropagation();
+          const i = Number(btn.dataset.photo);
+          mountStill(zoomMount, stills[i].still);
+          zoomCap.textContent = `FRAME · ${stills[i].label}`;
+          zoomLayer.classList.add("on");
+        };
+      });
+      const closeZoom = () => zoomLayer.classList.remove("on");
+      const closePc = () => pcLayer.classList.remove("on");
+      document.getElementById("zoomClose").onclick = (e) => { e.stopPropagation(); closeZoom(); };
+      document.getElementById("zoomCard").onclick = (e) => e.stopPropagation();
+      zoomLayer.onclick = closeZoom;
+      const onKey = (e) => {
+        if (e.key !== "Escape") return;
+        if (zoomLayer.classList.contains("on")) closeZoom();
+        else if (pcLayer.classList.contains("on")) closePc();
+      };
+      document.addEventListener("keydown", onKey);
+
+      const openCard = (i) => {
+        const card = cards[i];
+        flipped = false;
+        pcViewer.classList.remove("flipped");
+        pcFlip.textContent = "翻到背面";
+        pcTitle.textContent = card.title;
+        pcBack.innerHTML = card.body.split("\n").map(line =>
+          line.startsWith("—") ? `<small style="color:#6f675c">${line}</small>` : `<p>${line}</p>`
+        ).join("");
+        if (i === 2) {
+          pcBack.insertAdjacentHTML("afterbegin", `<span class="stamp">GAZA<br>未寄出</span>`);
+        }
+        pcLayer.classList.add("on");
+        viewedCard = true;
+        nextBtn.hidden = false;
+        setHint("读完可以继续");
+      };
+
+      document.querySelectorAll("[data-card]").forEach(btn => {
+        btn.onclick = () => openCard(Number(btn.dataset.card));
+      });
+
+      pcFlip.onclick = () => {
+        flipped = !flipped;
+        pcViewer.classList.toggle("flipped", flipped);
+        pcFlip.textContent = flipped ? "看正面" : "翻到背面";
+      };
+      document.getElementById("pcClose").onclick = closePc;
+      pcLayer.onclick = (e) => { if (e.target === pcLayer) closePc(); };
+
+      nextBtn.onclick = () => {
+        if (!viewedCard) return;
+        transition(7);
+      };
+    }
+
+    function renderWind() {
+      // 旧「捡起明信片」已并入破屋桌面
+      setTimeout(() => transition(7), 0);
+    }
+
+    function renderArchive() {
+      setTimeout(() => transition(7), 0);
+    }
+
+    function renderExplore() {
+      bagItems = [];
+      game.innerHTML = `<section class="scene pad">
+        <div class="narrative-head">
+          <div><span class="tag">SAMIR · 11</span><h2>他离开时，只能带走三样东西。</h2></div>
+          <p>萨米尔和家人转移得很匆忙。你可以自由选择，但明信片必须被带走——否则，世界永远不会知道他问过什么。</p>
+        </div>
+        <div class="explore-wrap">
+          <div class="explore-help">
+            <span><kbd>WASD</kbd> 移动</span>
+            <span>靠近后显示名称</span>
+            <span><kbd>E</kbd> 拾取</span>
+            <span>3 件 · 须含明信片</span>
+          </div>
+          <div class="room" id="room">
+            ${loot.map(item => `<button class="hotspot" type="button" data-id="${item.id}" style="left:${item.x}%;top:${item.y}%">
+              <img src="${item.img}" alt="">
+              <span class="float-label">${item.name}<em>E</em></span>
+            </button>`).join("")}
+            <div class="player" id="player" style="left:12%;top:78%"><div class="head"></div><div class="body"></div><div class="feet"></div></div>
+            <div class="inspect" id="inspect">
+              <img id="insImg" alt="">
+              <div><h4 id="insName"></h4><p id="insMeaning"></p></div>
+              <button class="btn main" id="insTake">拾取</button>
+            </div>
+          </div>
+          <div class="inv" id="inv"><div class="inv-slot">1</div><div class="inv-slot">2</div><div class="inv-slot">3</div></div>
+          <div class="explore-foot">
+            <div class="warn-line" id="exploreMsg">0 / 3</div>
+            <button class="btn main" id="leaveExplore" disabled>离开 →</button>
+          </div>
+        </div>
+      </section>`;
+
+      const room = document.getElementById("room");
+      const player = document.getElementById("player");
+      const inspect = document.getElementById("inspect");
+      const msg = document.getElementById("exploreMsg");
+      const leave = document.getElementById("leaveExplore");
+      let px = 12, py = 78, nearId = null, focusId = null, raf = 0;
+      const keys = {};
+
+      function renderInv() {
+        [...document.querySelectorAll(".inv-slot")].forEach((slot, i) => {
+          const id = bagItems[i];
+          if (!id) { slot.className = "inv-slot"; slot.textContent = String(i + 1); return; }
+          const item = loot.find(x => x.id === id);
+          slot.className = "inv-slot filled";
+          slot.innerHTML = `<img src="${item.img}" alt=""><div>${item.name}</div>`;
+        });
+        leave.disabled = !(bagItems.length === 3 && bagItems.includes("cards"));
+        msg.textContent = bagItems.includes("cards") && bagItems.length === 3 ? "可以离开" : `${bagItems.length} / 3`;
+      }
+
+      function showInspect(id) {
+        const item = loot.find(x => x.id === id);
+        if (!item || bagItems.includes(id)) return;
+        focusId = id;
+        document.getElementById("insImg").src = item.img;
+        document.getElementById("insName").textContent = item.name;
+        document.getElementById("insMeaning").textContent = item.meaning;
+        inspect.classList.add("on");
+      }
+
+      function tryTake() {
+        if (!focusId || bagItems.includes(focusId) || bagItems.length >= 3) return;
+        bagItems.push(focusId);
+        room.querySelector(`.hotspot[data-id="${focusId}"]`)?.classList.add("taken");
+        focusId = null;
+        inspect.classList.remove("on");
+        renderInv();
+      }
+
+      function updateNear() {
+        let best = null, bestD = 12;
+        loot.forEach(item => {
+          if (bagItems.includes(item.id)) return;
+          const el = room.querySelector(`.hotspot[data-id="${item.id}"]`);
+          if (!el || el.classList.contains("taken")) return;
+          const d = Math.hypot(item.x - px, item.y - py);
+          if (d < 11) {
+            el.classList.add("near");
+            if (d < bestD) { bestD = d; best = item.id; }
+          } else el.classList.remove("near");
+        });
+        nearId = best;
+      }
+
+      function tick() {
+        let dx = 0, dy = 0;
+        if (keys.ArrowLeft || keys.a || keys.A) dx -= 1;
+        if (keys.ArrowRight || keys.d || keys.D) dx += 1;
+        if (keys.ArrowUp || keys.w || keys.W) dy -= 1;
+        if (keys.ArrowDown || keys.s || keys.S) dy += 1;
+        if (dx || dy) {
+          const len = Math.hypot(dx, dy) || 1;
+          px = Math.min(92, Math.max(6, px + (dx / len) * 0.55));
+          py = Math.min(90, Math.max(45, py + (dy / len) * 0.55));
+          player.style.left = px + "%";
+          player.style.top = py + "%";
+          updateNear();
+        }
+        raf = requestAnimationFrame(tick);
+      }
+
+      const onKeyDown = e => {
+        keys[e.key] = true;
+        if (e.key === "e" || e.key === "E") {
+          e.preventDefault();
+          if (inspect.classList.contains("on")) tryTake();
+          else if (nearId) showInspect(nearId);
+        }
+        if (e.key === "Escape") { focusId = null; inspect.classList.remove("on"); }
+      };
+      const onKeyUp = e => { keys[e.key] = false; };
+
+      room.querySelectorAll(".hotspot").forEach(hs => {
+        hs.onclick = () => {
+          if (hs.classList.contains("taken")) return;
+          const item = loot.find(x => x.id === hs.dataset.id);
+          px = item.x; py = Math.max(50, item.y - 8);
+          player.style.left = px + "%";
+          player.style.top = py + "%";
+          updateNear();
+          showInspect(item.id);
+        };
+      });
+      document.getElementById("insTake").onclick = tryTake;
+      leave.onclick = () => { if (!leave.disabled) transition(8); };
+      window.addEventListener("keydown", onKeyDown);
+      window.addEventListener("keyup", onKeyUp);
+      raf = requestAnimationFrame(tick);
+      renderInv();
+      exploreCleanup = () => {
+        cancelAnimationFrame(raf);
+        window.removeEventListener("keydown", onKeyDown);
+        window.removeEventListener("keyup", onKeyUp);
+      };
+    }
+
+    function renderMemories() {
+      const m = memories[memoryIndex];
+      game.innerHTML = `<section class="scene pad">
+        <div class="memory">
+          <div class="memory-art"><img src="${m.image}" alt=""></div>
+          <div class="memory-copy">
+            <div class="archive-label">BEFORE THE WAR · MEMORY ${String(memoryIndex + 1).padStart(2, "0")}</div>
+            <div class="dots">${memories.map((_, i) => `<i class="${i === memoryIndex ? "on" : ""}"></i>`).join("")}</div>
+            <h2>${m.title}</h2>
+            <div class="quote">${m.motif}</div>
+            <p class="small-life">${[
+              "他曾等着第一颗柠檬成熟，咬下去以后酸得皱起整张脸。母亲笑了很久。",
+              "这里以前不是废墟的俯视图，而是兄妹俩放学后比赛奔跑的终点。",
+              "他没有在画里写“饥饿”。只是在原本坐满家人的位置，留下了大片空白。"
+            ][memoryIndex]}</p>
+            <button class="btn main" id="memNext">${memoryIndex === memories.length - 1 ? "打开那封信 →" : "下一张 →"}</button>
+          </div>
+        </div>
+      </section>`;
+      document.getElementById("memNext").onclick = () => {
+        if (memoryIndex < memories.length - 1) { memoryIndex += 1; renderMemories(); setChrome(); }
+        else transition(9);
+      };
+    }
+
+    function renderRead() {
+      game.innerHTML = `<section class="scene pad">
+        <div class="letter-grid">
+          <article class="postcard">${sea()}
+            <div class="back">
+              <span class="stamp">GAZA<br>未寄出</span>
+              <p>你好，陌生人。</p>
+              <p>今天这里的天空是灰色的。<br>但我还是用了蓝色画海。</p>
+              <p class="sea-c">你那里的天空是什么颜色？</p>
+              <small style="color:#6f675c">— 萨米尔</small>
+            </div>
+          </article>
+          <div>
+            <button class="btn main pulse" id="toSky">成为收件人 →</button>
+          </div>
+        </div>
+      </section>`;
+      document.getElementById("toSky").onclick = () => transition(10);
+    }
+
+    function renderSky() {
+      game.innerHTML = `<section class="scene pad" style="max-width:960px;margin:0 auto">
+        <div class="sky-choices">
+          <button class="sky" data-sky="清澈的蓝色">清澈的蓝色</button>
+          <button class="sky" data-sky="安静的灰色">安静的灰色</button>
+          <button class="sky" data-sky="接近傍晚的橙蓝色">接近傍晚</button>
+          <button class="sky" data-sky="暂时看不到天空">暂时看不到</button>
+        </div>
+        <button class="btn main" id="skyNext" disabled>继续 →</button>
+      </section>`;
+      document.querySelectorAll("[data-sky]").forEach(btn => btn.onclick = () => {
+        document.querySelectorAll("[data-sky]").forEach(x => x.classList.remove("chosen"));
+        btn.classList.add("chosen");
+        chosenSky = btn.dataset.sky;
+        document.getElementById("skyNext").disabled = false;
+      });
+      document.getElementById("skyNext").onclick = () => transition(11);
+    }
+
+    function renderWrite() {
+      if (chosenSky && reply.includes("我这里的天空很蓝")) {
+        reply = reply.replace("我这里的天空很蓝。", `我这里的天空是${chosenSky}。`);
+      }
+      game.innerHTML = `<section class="scene pad">
+        <div class="write">
+          <div class="write-context">
+            <span class="tagline">THIS LETTER NOW HAS A RECIPIENT</span>
+            <h2>像回复一个普通孩子一样，回复他。</h2>
+            <p>不要追问创伤，不要许下无法兑现的承诺，也不要把他缩成一个受害者符号。告诉他：因为他的信，你今天真的抬头看了一次天空。</p>
+            <div class="tip">至少改一句，让它成为你的信。
+              <button type="button" id="detail">加入一个真实细节 ＋</button>
+            </div>
+          </div>
+          <div class="editor">
+            <div class="editor-top"><span>TO · SAMIR</span><span id="count"></span></div>
+            <textarea id="replyArea"></textarea>
+            <div class="editor-bottom">
+              <span></span>
+              <button class="btn main" id="finish">完成 →</button>
+            </div>
+          </div>
+        </div>
+      </section>`;
+      const area = document.getElementById("replyArea");
+      const finish = document.getElementById("finish");
+      area.value = reply;
+      const update = () => {
+        reply = area.value;
+        document.getElementById("count").textContent = reply.replace(/\s/g, "").length + " 字";
+        finish.disabled = reply.replace(/\s/g, "").length < 20;
+      };
+      area.oninput = update;
+      update();
+      document.getElementById("detail").onclick = () => { area.value += "\n\n今天我停了一会儿，没有按快门。"; update(); };
+      finish.onclick = () => transition(12);
+    }
+
+    function renderSend() {
+      game.innerHTML = `<section class="scene pad">
+        <div class="panel" id="box">
+          <div class="orbit" id="orbit">✦</div>
+          <button class="btn main" id="check" style="display:flex;margin:0 auto">转交 →</button>
+        </div>
+      </section>`;
+      document.getElementById("check").onclick = () => {
+        document.getElementById("orbit").classList.add("run");
+        document.getElementById("check").disabled = true;
+        setTimeout(() => {
+          const steps = ["检查通过", "双语版本", "转交路径", "等待送达"];
+          document.getElementById("box").innerHTML = `
+            <div class="orbit">✓</div>
+            <div class="checks">
+              <div><span>✓</span>无创伤追问</div><div><span>✓</span>无空头承诺</div>
+              <div><span>✓</span>无怜悯口号</div><div><span>✓</span>像对孩子</div>
+            </div>
+            <div class="route">${steps.map((s, i) => `<div class="route-step" id="r${i}"><i>${i + 1}</i><b>${s}</b><span>…</span></div>`).join("")}</div>
+            <button class="btn main" id="deliver" style="display:flex;margin:8px auto 0">等待回响 →</button>`;
+          document.getElementById("deliver").onclick = () => {
+            document.getElementById("deliver").disabled = true;
+            let i = 0;
+            const tick = () => {
+              if (i < steps.length) {
+                const row = document.getElementById("r" + i);
+                row.classList.add("done");
+                row.querySelector("span").textContent = "OK";
+                i += 1;
+                setTimeout(tick, 380);
+              } else setTimeout(() => transition(13), 600);
+            };
+            tick();
+          };
+        }, 800);
+      };
+    }
+
+    function renderFinale() {
+      game.innerHTML = `<section class="scene finale-stage">
+        <div class="finale">
+          <article class="postcard">${sea(true)}
+            <div class="final-note">
+              <p>“我收到了。</p>
+              <p>天空还是灰色的。</p>
+              <p>但我已经想起来，<br><em>蓝色</em>是什么样子了。”</p>
+            </div>
+          </article>
+          <div class="final-copy">
+            <div class="spark"></div>
+            <h2>世界没有因此停止开火。<br>但有一个孩子，收到了回答。</h2>
+            <p>你没有替他讲述痛苦，也没有把自己想象成英雄。你只是完成了一件很小、却真实发生的事：让一封没有收件人的信，抵达了世界另一端。</p>
+            <span class="ending">ONE SMALL ACT OF PEACE · DELIVERED</span>
+            <div style="margin-top:18px"><button class="btn main pulse" id="meaning">继续 →</button></div>
+          </div>
+        </div>
+        <div class="final-manifesto" id="manifesto">
+          <div>
+            <div class="manifesto-line" id="manifestoLine"></div>
+            <div class="manifesto-sub" id="manifestoSub"></div>
+            <button class="btn main" id="again" style="display:none;margin:26px auto 0">再次开始 →</button>
+          </div>
+        </div>
+      </section>`;
+      const lines = [
+        ["YOU DID NOT STOP A WAR.", "你没有停止一场战争。"],
+        ["BUT YOU STOPPED ONE CHILD FROM BELIEVING THE WORLD HAD FORGOTTEN HIM.", "但你阻止了一个孩子相信：世界已经忘记了他。"],
+        ["TO BE SEEN IS THE SMALLEST UNIT OF PEACE.", "一个人被看见，是和平开始的最小单位。"],
+        ["<em>WE ARE THE WORLD.</em>", "同一片天空之下，我们从来不是彼此的陌生人。"]
+      ];
+      let beat = 0;
+      const manifesto = document.getElementById("manifesto");
+      const line = document.getElementById("manifestoLine");
+      const sub = document.getElementById("manifestoSub");
+      const again = document.getElementById("again");
+      const showBeat = () => {
+        line.innerHTML = lines[beat][0];
+        sub.textContent = lines[beat][1];
+        line.style.animation = "none";
+        void line.offsetWidth;
+        line.style.animation = "in .8s ease both";
+        if (beat === lines.length - 1) again.style.display = "flex";
+      };
+      document.getElementById("meaning").onclick = () => {
+        manifesto.classList.add("on");
+        showBeat();
+        manifesto.onclick = (e) => {
+          if (e.target === again) return;
+          if (beat < lines.length - 1) { beat += 1; showBeat(); }
+        };
+      };
+      document.getElementById("again").onclick = () => {
+        memoryIndex = 0; bagItems = []; chosenSky = ""; reply = defaultReply;
+        capturedStills = []; transition(0);
+      };
+    }
+
+    render();
+  </script>
+  <script src="story-v3.js"></script>
+  <script src="story-mobile.js"></script>
+</body>
+</html>
